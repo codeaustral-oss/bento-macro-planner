@@ -1,5 +1,7 @@
 # Bento Macro & 5-Day Meal-Prep Planner
 
+[![CI](https://github.com/codeaustral-oss/bento-macro-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/codeaustral-oss/bento-macro-planner/actions/workflows/ci.yml)
+
 > **Live Web App (Free, 100% Client-Side):** https://codeaustral-oss.github.io/bento-macro-planner/
 
 An open-source weekly meal-prep planner powered by **100 structured 3-compartment bento lunchbox recipes** (from [bento-macros-100](https://github.com/codeaustral-oss/bento-macros-100)). Filter by protein, calories, prep+cook time, or ingredient, pick 5 lunches, and get automatic daily macro averages plus a combined printable grocery list.

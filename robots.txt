@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://codeaustral-oss.github.io/bento-macro-planner/sitemap.xml
