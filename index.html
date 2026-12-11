@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bento Macro &amp; 5-Day Meal-Prep Planner (100 Open-Source Recipes)</title>
+  <meta name="description" content="Free client-side meal-prep planner with 100 exact-fit 3-compartment bento recipes, live macro filtering, and automatic weekly grocery lists." />
+  <style>
+    :root { --bg:#f7f8f5; --card:#fff; --ink:#191d17; --muted:#586155; --line:#dce1d8; --accent:#216e39; --soft:#eaf4ec; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#121512; --card:#1a1e19; --ink:#eff3ed; --muted:#9aa596; --line:#2c332a; --accent:#4cc374; --soft:#182b1e; } }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.55 ui-sans-serif, system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:1180px; margin:0 auto; padding:32px 20px 64px; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:22px; }
+    h1 { font-size:clamp(24px, 3.8vw, 36px); line-height:1.12; letter-spacing:-0.025em; margin:0 0 6px; }
+    .sub { margin:0; color:var(--muted); max-width:660px; }
+    .nav { display:flex; gap:14px; font-size:14px; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .filters { display:grid; grid-template-columns:2fr 1.4fr repeat(3, 1fr); gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:22px; }
+    @media (max-width:860px) { .filters { grid-template-columns:1fr 1fr; } }
+    .filters label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px; }
+    .filters input, .filters select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; }
+    .shell { display:grid; grid-template-columns:1fr 330px; gap:22px; align-items:start; }
+    @media (max-width:920px) { .shell { grid-template-columns:1fr; } }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(265px, 1fr)); gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+    .card h3 { margin:0; font-size:16px; line-height:1.25; }
+    .meta-row { font-size:12.5px; color:var(--muted); }
+    .macros { display:flex; gap:8px; flex-wrap:wrap; font-size:12.5px; font-weight:600; }
+    .macros span { background:var(--soft); padding:2px 8px; border-radius:6px; }
+    .comp { font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; }
+    button { font:inherit; font-size:13px; font-weight:600; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+    button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .plan { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; position:sticky; top:16px; }
+    .plan h2 { margin:0 0 8px; font-size:17px; }
+    .plan-list { list-style:none; margin:10px 0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:13.5px; }
+    .plan-list li { display:flex; justify-content:space-between; gap:8px; padding:6px 8px; background:var(--bg); border-radius:7px; }
+    .groceries { max-height:260px; overflow:auto; font-size:13px; color:var(--muted); padding-left:18px; margin:8px 0 0; }
+    footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Bento Macro &amp; Weekly Meal-Prep Planner</h1>
+        <p class="sub">Filter 100 exact-fit 3-compartment bento lunch recipes by protein, calories, and prep time, build your weekly prep lineup, and export a combined grocery list.</p>
+      </div>
+      <div class="nav">
+        <a href="https://github.com/codeaustral-oss/bento-macro-planner">GitHub (MIT)</a>
+        <a href="https://github.com/codeaustral-oss/bento-macros-100">JSON/CSV Dataset</a>
+        <a href="https://eateasier.com/">Eat Easier →</a>
+      </div>
+    </header>
+
+    <section class="filters">
+      <div><label for="q">Search ingredient or dish</label><input id="q" placeholder="salmon, chicken, tofu, quinoa..." /></div>
+      <div><label for="col">Collection</label><select id="col"><option value="">All 10 collections</option></select></div>
+      <div><label for="minP">Min Protein (g)</label><input id="minP" type="number" min="0" max="80" value="30" /></div>
+      <div><label for="maxC">Max Calories</label><input id="maxC" type="number" min="200" max="1200" step="25" value="650" /></div>
+      <div><label for="maxT">Max Prep+Cook (min)</label><input id="maxT" type="number" min="5" max="90" step="5" value="30" /></div>
+    </section>
+
+    <div class="shell">
+      <div>
+        <div id="countLine" style="font-size:13.5px;color:var(--muted);margin-bottom:12px;">Loading 100 recipes…</div>
+        <div class="cards" id="cards"></div>
+      </div>
+
+      <aside class="plan">
+        <h2>Weekly Plan (<span id="planCount">0</span> lunches)</h2>
+        <div id="planAvg" class="meta-row">Add recipes to calculate daily macro averages &amp; grocery list.</div>
+        <ul class="plan-list" id="planList"></ul>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button id="autoFill" class="primary" type="button">Auto-Pick 5 Days</button>
+          <button id="clearPlan" type="button">Clear</button>
+          <button id="printBtn" type="button">Print List</button>
+        </div>
+        <h3 style="font-size:14px;margin:16px 0 6px;">Combined Grocery List</h3>
+        <ul class="groceries" id="groceries"></ul>
+      </aside>
+    </div>
+
+    <footer>
+      <span>100% client-side MIT tool · Dataset: <a href="https://github.com/codeaustral-oss/bento-macros-100">bento-macros-100</a></span>
+      <span>Built by <a href="https://codeaustral.com/">CodeAustral</a> · Companion bento box &amp; iOS app at <a href="https://eateasier.com/">Eat Easier</a></span>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { filterRecipes, buildWeeklyPlan } from './src/planner.mjs';
+    const $ = id => document.getElementById(id);
+    let allRecipes = [];
+    let filtered = [];
+    let selected = [];
+
+    const data = await fetch('./data/recipes.json').then(r => r.json());
+    allRecipes = Array.isArray(data) ? data : (data.recipes || []);
+    const collections = [...new Set(allRecipes.map(r => r.collection).filter(Boolean))].sort();
+    for (const c of collections) {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      $('col').appendChild(opt);
+    }
+
+    function renderList() {
+      filtered = filterRecipes(allRecipes, {
+        q: $('q').value,
+        collection: $('col').value,
+        minProtein: Number($('minP').value) || 0,
+        maxCalories: Number($('maxC').value) || 9999,
+        maxMinutes: Number($('maxT').value) || 999,
+      });
+      $('countLine').textContent = `Showing ${filtered.length} of ${allRecipes.length} bento recipes`;
+      const root = $('cards');
+      root.innerHTML = '';
+      for (const r of filtered) {
+        const mins = (r.prepMinutes || 0) + (r.cookMinutes || 0);
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <h3>${r.title}</h3>
+          <div class="meta-row">${r.collection} · ${mins} min · ${r.cuisine || ''}</div>
+          <div class="macros">
+            <span>${r.calories} kcal</span>
+            <span>${r.protein}g P</span>
+            <span>${r.carbs}g C</span>
+            <span>${r.fat}g F</span>
+          </div>
+          <div class="comp">
+            <div><strong>Main:</strong> ${r.compartments?.left?.label || ''}</div>
+            <div><strong>Side 1:</strong> ${r.compartments?.center?.label || ''}</div>
+            <div><strong>Side 2:</strong> ${r.compartments?.right?.label || ''}</div>
+          </div>
+          <button type="button" class="primary" data-add="${r.id}">+ Add to Plan</button>
+        `;
+        root.appendChild(card);
+      }
+    }
+
+    function renderPlan() {
+      const p = buildWeeklyPlan(selected);
+      $('planCount').textContent = p.count;
+      $('planAvg').textContent = p.count
+        ? `Daily avg: ${p.dailyAvg.calories} kcal · ${p.dailyAvg.protein}g P · ${p.dailyAvg.carbs}g C · ${p.dailyAvg.fat}g F · ${p.dailyAvg.fiber}g fiber`
+        : 'Add recipes to calculate daily macro averages & grocery list.';
+      $('planList').innerHTML = selected.map((r, i) => `<li><span>Day ${i + 1}: ${r.title}</span><button type="button" data-rem="${i}" style="padding:2px 7px;">×</button></li>`).join('');
+      $('groceries').innerHTML = p.groceries.map(g => `<li>${g.label}${g.count > 1 ? ` (×${g.count})` : ''}</li>`).join('') || '<li>No ingredients yet.</li>';
+    }
+
+    $('cards').addEventListener('click', e => {
+      const id = e.target.dataset.add;
+      if (!id) return;
+      const found = allRecipes.find(r => r.id === id);
+      if (found) { selected.push(found); renderPlan(); }
+    });
+    $('planList').addEventListener('click', e => {
+      if (e.target.dataset.rem !== undefined) {
+        selected.splice(Number(e.target.dataset.rem), 1);
+        renderPlan();
+      }
+    });
+    $('autoFill').addEventListener('click', () => {
+      const pool = filtered.length >= 5 ? filtered : allRecipes;
+      selected = pool.slice(0, 5);
+      renderPlan();
+    });
+    $('clearPlan').addEventListener('click', () => { selected = []; renderPlan(); });
+    $('printBtn').addEventListener('click', () => window.print());
+    ['q', 'col', 'minP', 'maxC', 'maxT'].forEach(id => $(id).addEventListener('input', renderList));
+    renderList();
+    renderPlan();
+  </script>
+</body>
+</html>

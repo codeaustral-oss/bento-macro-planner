@@ -1,0 +1,12 @@
+{
+  "name": "bento-macro-planner",
+  "version": "1.0.0",
+  "description": "Free client-side 5-day bento meal-prep & macro planner with 100 exact-fit 3-compartment recipes and automatic weekly grocery list.",
+  "type": "module",
+  "exports": { ".": "./src/planner.mjs" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "license": "MIT",
+  "author": "CodeAustral LLC <hello@codeaustral.com> (https://codeaustral.com/)",
+  "repository": { "type": "git", "url": "https://github.com/codeaustral-oss/bento-macro-planner.git" },
+  "homepage": "https://codeaustral-oss.github.io/bento-macro-planner/"
+}
