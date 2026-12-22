@@ -17,6 +17,65 @@ export function filterRecipes(recipes, { q = '', minProtein = 0, maxCalories = 9
   });
 }
 
+const UNIT_ALIASES = {
+  cloves: 'clove',
+};
+
+function normalizeUnit(unit) {
+  const raw = String(unit || '').trim().toLowerCase();
+  return UNIT_ALIASES[raw] || raw;
+}
+
+function roundQty(value) {
+  return Number(value.toFixed(3));
+}
+
+function formatUnit(unit, qty) {
+  if (!unit) return '';
+  if (unit === 'clove' && qty > 1) return 'cloves';
+  return unit;
+}
+
+function mergeUnitTotals(unitTotals) {
+  if (!(unitTotals.has('tsp') && unitTotals.has('tbsp'))) {
+    return unitTotals;
+  }
+  const merged = new Map();
+  for (const [unit, qty] of unitTotals.entries()) {
+    if (unit === 'tbsp') {
+      merged.set('tsp', roundQty((merged.get('tsp') || 0) + qty * 3));
+    } else {
+      merged.set(unit, roundQty((merged.get(unit) || 0) + qty));
+    }
+  }
+  return merged;
+}
+
+function parseIngredient(rawIng) {
+  if (typeof rawIng === 'string') {
+    const label = rawIng.trim();
+    return label ? { label, quantity: null, unit: '' } : null;
+  }
+  if (!rawIng || typeof rawIng !== 'object') return null;
+  const hasStructuredQty =
+    rawIng.quantity !== undefined &&
+    rawIng.quantity !== null &&
+    rawIng.quantity !== '' &&
+    Number.isFinite(Number(rawIng.quantity)) &&
+    Number(rawIng.quantity) > 0;
+  if (hasStructuredQty) {
+    const label = String(rawIng.name || rawIng.item || '').trim();
+    if (!label) return null;
+    return {
+      label,
+      quantity: Number(rawIng.quantity),
+      unit: normalizeUnit(rawIng.unit),
+    };
+  }
+  const label = `${rawIng.amount || ''} ${rawIng.item || rawIng.name || ''}`.trim();
+  return label ? { label, quantity: null, unit: '' } : null;
+}
+
 export function buildWeeklyPlan(selectedRecipes = []) {
   const count = selectedRecipes.length;
   const totals = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
@@ -29,10 +88,21 @@ export function buildWeeklyPlan(selectedRecipes = []) {
     totals.fat += Number(r.fat) || 0;
     totals.fiber += Number(r.fiber) || 0;
     for (const rawIng of r.ingredients || []) {
-      const label = typeof rawIng === 'string' ? rawIng.trim() : `${rawIng.amount || ''} ${rawIng.item || rawIng.name || ''}`.trim();
-      if (!label) continue;
-      const key = label.toLowerCase();
-      groceryMap.set(key, { label, count: (groceryMap.get(key)?.count || 0) + 1 });
+      const parsed = parseIngredient(rawIng);
+      if (!parsed) continue;
+      const key = parsed.label.toLowerCase();
+      let entry = groceryMap.get(key);
+      if (!entry) {
+        entry = { label: parsed.label, count: 0, unitTotals: new Map() };
+        groceryMap.set(key, entry);
+      }
+      entry.count += 1;
+      if (parsed.quantity !== null) {
+        entry.unitTotals.set(
+          parsed.unit,
+          roundQty((entry.unitTotals.get(parsed.unit) || 0) + parsed.quantity),
+        );
+      }
     }
   }
 
@@ -46,6 +116,24 @@ export function buildWeeklyPlan(selectedRecipes = []) {
       }
     : { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
 
-  const groceries = [...groceryMap.values()].sort((a, b) => a.label.localeCompare(b.label));
+  const groceries = [...groceryMap.values()]
+    .map(({ label, count: itemCount, unitTotals }) => {
+      const merged = mergeUnitTotals(unitTotals);
+      const parts = [...merged.entries()].map(([rawUnit, rawQty]) => {
+        const rounded = roundQty(rawQty);
+        const unit = formatUnit(rawUnit, rounded);
+        return { quantity: rounded, unit, text: unit ? `${rounded} ${unit}` : `${rounded}` };
+      });
+      const single = parts.length === 1 ? parts[0] : null;
+      return {
+        label,
+        count: itemCount,
+        quantity: single ? single.quantity : null,
+        unit: single ? single.unit : '',
+        quantityLabel: parts.map(p => p.text).join(' + '),
+      };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
+
   return { count, totals, dailyAvg: avg, groceries };
 }

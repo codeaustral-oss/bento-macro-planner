@@ -41,11 +41,17 @@
     .comp { font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; }
     button { font:inherit; font-size:13px; font-weight:600; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
     button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .plan { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; position:sticky; top:16px; }
     .plan h2 { margin:0 0 8px; font-size:17px; }
+    .plan-totals { color:var(--ink); font-weight:600; margin-bottom:2px; font-variant-numeric:tabular-nums; }
     .plan-list { list-style:none; margin:10px 0; padding:0; display:flex; flex-direction:column; gap:6px; font-size:13.5px; }
-    .plan-list li { display:flex; justify-content:space-between; gap:8px; padding:6px 8px; background:var(--bg); border-radius:7px; }
-    .groceries { max-height:260px; overflow:auto; font-size:13px; color:var(--muted); padding-left:18px; margin:8px 0 0; }
+    .plan-list li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; background:var(--bg); border-radius:7px; }
+    .rem-btn { min-width:28px; min-height:28px; padding:2px 7px; flex-shrink:0; line-height:1; }
+    .groceries { max-height:260px; overflow:auto; font-size:13px; color:var(--ink); padding-left:18px; margin:8px 0 0; }
+    .groceries li { margin-bottom:3px; }
+    .qty-val { font-weight:600; font-variant-numeric:tabular-nums; }
+    .qty-count { color:var(--muted); font-size:12px; }
     footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
   </style>
 </head>
@@ -78,8 +84,9 @@
       </div>
 
       <aside class="plan">
-        <h2>Weekly Plan (<span id="planCount">0</span> lunches)</h2>
-        <div id="planAvg" class="meta-row">Add recipes to calculate daily macro averages &amp; grocery list.</div>
+        <h2>Weekly Plan (<span id="planCount">0</span> <span id="planUnit">lunches</span>)</h2>
+        <div id="planTotals" class="meta-row plan-totals" hidden></div>
+        <div id="planAvg" class="meta-row">Add recipes to calculate totals, daily macro averages &amp; grocery list.</div>
         <ul class="plan-list" id="planList"></ul>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
           <button id="autoFill" class="primary" type="button">Auto-Pick 5 Days</button>
@@ -148,14 +155,27 @@
       }
     }
 
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
     function renderPlan() {
       const p = buildWeeklyPlan(selected);
       $('planCount').textContent = p.count;
+      $('planUnit').textContent = p.count === 1 ? 'lunch' : 'lunches';
+      $('planTotals').hidden = p.count === 0;
+      $('planTotals').textContent = p.count
+        ? `Plan total: ${p.totals.calories}\u00a0kcal · ${p.totals.protein}g\u00a0P · ${p.totals.carbs}g\u00a0C · ${p.totals.fat}g\u00a0F · ${p.totals.fiber}g\u00a0fiber`
+        : '';
       $('planAvg').textContent = p.count
-        ? `Daily avg: ${p.dailyAvg.calories} kcal · ${p.dailyAvg.protein}g P · ${p.dailyAvg.carbs}g C · ${p.dailyAvg.fat}g F · ${p.dailyAvg.fiber}g fiber`
-        : 'Add recipes to calculate daily macro averages & grocery list.';
-      $('planList').innerHTML = selected.map((r, i) => `<li><span>Day ${i + 1}: ${r.title}</span><button type="button" data-rem="${i}" style="padding:2px 7px;">×</button></li>`).join('');
-      $('groceries').innerHTML = p.groceries.map(g => `<li>${g.label}${g.count > 1 ? ` (×${g.count})` : ''}</li>`).join('') || '<li>No ingredients yet.</li>';
+        ? `Daily avg: ${p.dailyAvg.calories}\u00a0kcal · ${p.dailyAvg.protein}g\u00a0P · ${p.dailyAvg.carbs}g\u00a0C · ${p.dailyAvg.fat}g\u00a0F · ${p.dailyAvg.fiber}g\u00a0fiber`
+        : 'Add recipes to calculate totals, daily macro averages & grocery list.';
+      $('planList').innerHTML = selected.map((r, i) => `<li><span>Day ${i + 1}: ${escapeHtml(r.title)}</span><button type="button" class="rem-btn" data-rem="${i}" aria-label="Remove Day ${i + 1}: ${escapeHtml(r.title)}">×</button></li>`).join('');
+      $('groceries').innerHTML = p.groceries.map(g => {
+        const qty = g.quantityLabel ? `<span class="qty-val">${escapeHtml(g.quantityLabel)}</span> ` : '';
+        const cnt = g.count > 1 ? ` <span class="qty-count">(×${g.count})</span>` : '';
+        return `<li>${qty}${escapeHtml(g.label)}${cnt}</li>`;
+      }).join('') || '<li>No ingredients yet.</li>';
     }
 
     $('cards').addEventListener('click', e => {
